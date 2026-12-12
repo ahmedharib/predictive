@@ -9,5 +9,6 @@ __pycache__/
 ml/data/*.csv
 node_modules/
 web/dist/
+web/.vite/
 *.tsbuildinfo
 bot/wa_bridge/auth_info/
