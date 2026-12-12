@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS pool_participants (
 );
 """
 
-_MENU = TypeAdapter(List[MenuItem])
+MENU = TypeAdapter(List[MenuItem])
 
 
 @contextmanager
@@ -111,7 +111,7 @@ def insert_shop(shop: ShopProfile, conn: Optional[sqlite3.Connection] = None) ->
         (
             shop.shop_id, shop.name, shop.business_type.value, shop.neighborhood,
             shop.latitude, shop.longitude, shop.whatsapp_number,
-            _MENU.dump_json(shop.menu).decode(),
+            MENU.dump_json(shop.menu).decode(),
         ),
     )
     conn.executemany(
@@ -139,7 +139,7 @@ def _row_to_shop(conn: sqlite3.Connection, row: sqlite3.Row) -> ShopProfile:
         latitude=row["lat"],
         longitude=row["lng"],
         whatsapp_number=row["whatsapp_number"],
-        menu=_MENU.validate_json(row["menu_json"]),
+        menu=MENU.validate_json(row["menu_json"]),
         inventory=[
             InventoryItem(
                 sku_id=r["sku_id"],
@@ -175,8 +175,11 @@ def adjust_inventory(shop_id: str, sku_id: str, delta: float) -> Tuple[float, fl
             "SELECT quantity_on_hand FROM inventory WHERE shop_id = ? AND sku_id = ?", (shop_id, sku_id)
         ).fetchone()
         prev = row["quantity_on_hand"] if row else 0.0
-        new = round(prev + delta, 3)
-        if new < 0:
+        raw = prev + delta
+        if not math.isfinite(raw):
+            raise ValueError("resulting quantity is out of range")
+        new = round(raw, 3)
+        if raw < 0:
             raise ValueError(f"Only {prev:g} of {sku_id} on hand; cannot remove {-delta:g}")
         conn.execute(
             """INSERT INTO inventory (shop_id, sku_id, quantity_on_hand, updated_at) VALUES (?, ?, ?, ?)

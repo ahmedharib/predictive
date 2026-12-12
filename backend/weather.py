@@ -21,7 +21,7 @@ DEFAULT_TEMP_C = 22.0
 # Surfaced in /health so the team can see at a glance if the demo is on fallback weather.
 last_status: Dict[str, str] = {"source": "none", "detail": "no request yet", "at": ""}
 
-_cache: Dict[Tuple[float, float, int], Tuple[float, List[dict]]] = {}
+_cache: Dict[tuple, Tuple[float, List[dict]]] = {}
 
 
 def _fallback(horizon_days: int) -> List[dict]:
@@ -35,7 +35,7 @@ def _fallback(horizon_days: int) -> List[dict]:
 def get_weather(latitude: float, longitude: float, horizon_days: int = 1) -> List[dict]:
     """Daily forecast starting tomorrow, exactly `horizon_days` entries in the shape
     predict_shop() expects: [{"date": "2026-12-13", "temp_c": 31.0, "is_rainy": False}, ...]."""
-    key = (round(latitude, 2), round(longitude, 2), horizon_days)
+    key = (round(latitude, 2), round(longitude, 2), horizon_days, today())  # new day -> new "tomorrow"
     hit = _cache.get(key)
     if hit and hit[0] > time.time():
         return hit[1]

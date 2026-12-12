@@ -22,6 +22,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from backend import bulk_engine, db
 from backend.forecaster import run_forecast
+from shared.catalog import SKU_MAP
 from shared.contracts import BriefingPayload, RiskLevel
 
 log = logging.getLogger(__name__)
@@ -71,10 +72,16 @@ def build_night_brief(shop_id: str, refresh_pools: bool = True) -> BriefingPaylo
     best = max(offers, key=lambda o: o.estimated_shop_savings, default=None)
     pool_line = ""
     if best and best.estimated_shop_savings > 0:
-        verb = "You're in" if best.shop_has_joined else f"Reply 'JOIN {best.pool_id}' to save *${best.estimated_shop_savings:,.2f}*"
+        p = bulk_engine.price_str
+        if best.shop_has_joined:
+            action = f"You're in at {p(best.current_pooled_unit_price)}/{best.unit}, saving *${best.estimated_shop_savings:,.2f}*."
+        else:
+            with_you = bulk_engine.tier_price(SKU_MAP[best.sku_id], best.total_pooled_qty + best.shop_requested_qty)[0]
+            action = (f"Add your {best.shop_requested_qty:g}{best.unit} and it drops to {p(with_you)}/{best.unit}. "
+                      f"Reply 'JOIN {best.pool_id}' to save *${best.estimated_shop_savings:,.2f}*.")
         pool_line = (f"\n\n🤝 *Bulk deal:* {best.participating_shop_count} nearby shops pooling "
-                     f"{best.total_pooled_qty:g}{best.unit} of {best.sku_name}. "
-                     f"${best.solo_unit_price:.2f} → ${best.current_pooled_unit_price:.2f}/{best.unit}. {verb}.")
+                     f"{best.total_pooled_qty:g}{best.unit} of {best.sku_name} at "
+                     f"{p(best.current_pooled_unit_price)}/{best.unit} (solo {p(best.solo_unit_price)}). {action}")
     msg = f"🌙 Evening wrap-up for {shop.name}\nOrders for tomorrow:\n{order_lines}{pool_line}"
     return BriefingPayload(shop_id=shop.shop_id, brief_type="night", whatsapp_number=shop.whatsapp_number,
                            message_text=msg, forecast=fc, bulk_offers=offers)

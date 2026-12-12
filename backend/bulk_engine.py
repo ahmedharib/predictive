@@ -19,6 +19,7 @@ from shared.contracts import BulkPoolJoinResponse, BulkPoolOffer, IngredientSKU,
 
 POOL_HORIZON_DAYS = 7  # pools buy a week of stock
 MIN_SHOPS_FOR_POOL = 2
+MAX_JOIN_QTY = 1_000_000.0  # sanity cap; also keeps Decimal quantize in range
 
 
 def _d(x: float) -> Decimal:
@@ -32,6 +33,11 @@ def money(x) -> float:
 def qty(x: float) -> float:
     # Kill float drift (e.g. 149.99999) before comparing against tier thresholds.
     return float(_d(x).quantize(Decimal("0.001"), ROUND_HALF_UP))
+
+
+def price_str(price: float) -> str:
+    # Sub-cent tiers exist (cups at $0.095); never round them to $0.10 in merchant text.
+    return f"${price:.2f}" if money(price) == price else f"${price:.3f}"
 
 
 def savings(base_price: float, unit_price: float, quantity: float) -> float:
@@ -56,7 +62,7 @@ def _pool_window() -> Tuple[date, datetime]:
 
 def _pool_id(sku_id: str, neighborhood: str, delivery: date) -> str:
     sku = sku_id.removeprefix("ING-").lower().replace("-", "_")
-    return f"pool_{sku}_{neighborhood.lower().replace(' ', '_')}_{delivery:%m%d}"
+    return f"pool_{sku}_{neighborhood.lower().replace(' ', '_')}_{delivery:%Y%m%d}"
 
 
 def ensure_pool(sku_id: str, neighborhood: str) -> str:
@@ -104,16 +110,18 @@ def _recalculate(conn, pool_id: str, sku: IngredientSKU) -> Tuple[int, float, fl
 def join_pool(pool_id: str, shop_id: str, quantity: float) -> BulkPoolJoinResponse:
     """Set this shop's quantity in the pool (re-joining replaces it) and reprice the pool.
     Raises LookupError (unknown pool/shop) or ValueError (closed pool, wrong neighbourhood)."""
-    if not math.isfinite(quantity) or quantity <= 0:
-        raise ValueError("quantity must be a positive finite number")
+    if not math.isfinite(quantity) or not 0 < quantity <= MAX_JOIN_QTY:
+        raise ValueError(f"quantity must be a number between 0 and {MAX_JOIN_QTY:g}")
     quantity = qty(quantity)
+    if quantity <= 0:
+        raise ValueError("quantity rounds to zero")
     _lock_expired_pools()
     with db.connect() as conn:
         conn.execute("BEGIN IMMEDIATE")  # check + upsert + reprice as one atomic write
         pool = conn.execute("SELECT * FROM bulk_pools WHERE pool_id = ?", (pool_id,)).fetchone()
         if not pool:
             raise LookupError(f"Pool '{pool_id}' not found")
-        shop = conn.execute("SELECT neighborhood FROM shops WHERE shop_id = ?", (shop_id,)).fetchone()
+        shop = conn.execute("SELECT neighborhood, menu_json FROM shops WHERE shop_id = ?", (shop_id,)).fetchone()
         if not shop:
             raise LookupError(f"Shop '{shop_id}' not found")
         if pool["status"] != PoolStatus.OPEN.value or pool["cutoff_time"] <= db.now_iso():
@@ -122,6 +130,8 @@ def join_pool(pool_id: str, shop_id: str, quantity: float) -> BulkPoolJoinRespon
             raise ValueError(f"Pool '{pool_id}' has unknown sku_id '{pool['sku_id']}'")
         if shop["neighborhood"] != pool["neighborhood"]:
             raise ValueError(f"Pool '{pool_id}' is for {pool['neighborhood']} shops only")
+        if not any(c.sku_id == pool["sku_id"] for item in db.MENU.validate_json(shop["menu_json"]) for c in item.recipe):
+            raise ValueError(f"{pool['sku_id']} is not used in any of {shop_id}'s menu recipes")
 
         conn.execute(
             """INSERT INTO pool_participants VALUES (?, ?, ?, ?)
@@ -142,7 +152,7 @@ def join_pool(pool_id: str, shop_id: str, quantity: float) -> BulkPoolJoinRespon
         new_unit_price=price,
         shop_savings=shop_savings,
         message=(f"Your commitment in the {sku.name} pool is now {quantity:g}{sku.unit}. "
-                 f"{count} shops, {total:g}{sku.unit} pooled. Price ${sku.base_unit_price:.2f} -> ${price:.2f}/{sku.unit}. "
+                 f"{count} shops, {total:g}{sku.unit} pooled. Price {price_str(sku.base_unit_price)} -> {price_str(price)}/{sku.unit}. "
                  f"You save ${shop_savings:.2f}; the pool saves ${pool_savings:.2f} in total."),
     )
 
@@ -152,6 +162,7 @@ def offers_for_shop(shop: ShopProfile) -> List[BulkPoolOffer]:
     _lock_expired_pools()
     menu_skus = {c.sku_id for item in shop.menu for c in item.recipe}
     with db.connect() as conn:
+        conn.execute("BEGIN")  # one consistent snapshot across the three reads
         pools = conn.execute(
             "SELECT * FROM bulk_pools WHERE status = ? AND neighborhood = ? ORDER BY pool_id",
             (PoolStatus.OPEN.value, shop.neighborhood),

@@ -4,6 +4,7 @@ Run: .venv\\Scripts\\python -m backend.test_backend   (uses a temp DB, never tou
 """
 
 import inspect
+import json
 import os
 import sqlite3
 import tempfile
@@ -33,7 +34,7 @@ def test_startup_seed_and_contracts(c):
     h = c.get("/health").json()
     assert h["scheduler"] == "running" and h["db"] == "ok" and h["timezone"] == "Europe/Istanbul", h
     assert h["auto_send_briefs"] is False and h["brief_recipient_configured"] is False, h
-    assert h["ml_loaded"] is False and h["predictor"].startswith("fallback"), h
+    assert h["ml_loaded"] is forecaster.ML_LOADED and h["predictor"].startswith("fallback") is (not forecaster.ML_LOADED), h
     assert len(c.get("/catalog/skus").json()) == 10
     shops = c.get("/shops").json()
     assert len(shops) == 5 and all(ShopProfile.model_validate(s) for s in shops)
@@ -76,7 +77,10 @@ def test_repeat_and_invalid_joins(c):
     assert join(c, pool_id, "shop_bean_01", -5).status_code == 422
     assert c.post(f"/bulk-pools/{pool_id}/join", content='{"shop_id":"shop_bean_01","quantity":Infinity}',
                   headers={"content-type": "application/json"}).status_code in (400, 422)
-    assert bulk_engine.qty(1e-9) == 0.0
+    assert join(c, pool_id, "shop_bean_01", 1e-9).status_code == 400  # rounds to zero
+    assert join(c, pool_id, "shop_bean_01", 1e30).status_code == 400
+    assert join(c, pool_id, "shop_burger_01", 5).status_code == 400  # oat milk not on a burger menu
+    assert bulk_engine.price_str(0.095) == "$0.095" and bulk_engine.price_str(3.36) == "$3.36"
     try:
         bulk_engine.join_pool(pool_id, "shop_bean_01", float("nan"))
         raise AssertionError("NaN accepted")
@@ -125,6 +129,10 @@ def test_inventory(c):
     assert r["new_qty"] == 40.0
     bad = c.post("/inventory/update", json={"shop_id": "shop_bean_01", "sku_id": OAT, "delta_qty": -41})
     assert bad.status_code == 400  # would go negative
+    assert c.post("/inventory/update", json={"shop_id": "shop_bean_01", "sku_id": OAT, "delta_qty": -40.0001}).status_code == 400
+    big = {"shop_id": "shop_bean_02", "sku_id": OAT, "delta_qty": 1e308}  # overflow -> inf must be refused
+    assert c.post("/inventory/update", json=big).status_code == 200
+    assert c.post("/inventory/update", json=big).status_code == 400
     assert c.post("/inventory/update", json={"shop_id": "shop_bean_01", "sku_id": "OAT", "delta_qty": 1}).status_code == 404
     assert c.post("/inventory/update", json={"shop_id": "ghost", "sku_id": OAT, "delta_qty": 1}).status_code == 404
     assert c.post("/inventory/update", content='{"shop_id":"shop_bean_01","sku_id":"ING-OAT-MILK","delta_qty":NaN}',
@@ -139,6 +147,10 @@ def test_onboarding(c):
     assert c.post("/shops", json=shop).status_code == 409
     bad = {**shop, "shop_id": "shop_new", "inventory": [{"sku_id": "MY-MILK", "quantity_on_hand": 1}]}
     assert c.post("/shops", json=bad).status_code == 422
+    for stock in ("-1", "1e309"):  # raw JSON text: 1e309 parses to inf
+        neg = json.dumps({**shop, "shop_id": "shop_neg", "inventory": [{"sku_id": OAT, "quantity_on_hand": 0}]})
+        neg = neg.replace('"quantity_on_hand": 0', f'"quantity_on_hand": {stock}')
+        assert c.post("/shops", content=neg, headers={"content-type": "application/json"}).status_code == 422, stock
     r = c.post("/shops", json={**shop, "shop_id": "shop_new", "name": "New Cafe"})
     assert r.status_code == 201 and r.json()["name"] == "New Cafe"
     assert c.get("/shops/shop_new").json()["inventory"]
@@ -148,10 +160,12 @@ def test_onboarding(c):
 def test_forecasts(c):
     for h in (1, 7):
         fc = ForecastResponse.model_validate(c.post("/forecasts/predict", json={"shop_id": "shop_bean_01", "horizon_days": h}).json())
-        assert fc.horizon_days == h and fc.order_recommendations and forecaster.FALLBACK_NOTE in fc.key_insights
+        assert fc.horizon_days == h and fc.order_recommendations
+        assert (forecaster.FALLBACK_NOTE in fc.key_insights) is (not forecaster.ML_LOADED)
     hot = c.post("/forecasts/predict", json={"shop_id": "shop_bean_01", "horizon_days": 1, "override_temp_c": 32, "override_is_rainy": False}).json()
     rain = c.post("/forecasts/predict", json={"shop_id": "shop_bean_01", "horizon_days": 1, "override_is_rainy": True}).json()
-    assert hot["predicted_revenue"] > rain["predicted_revenue"], (hot["predicted_revenue"], rain["predicted_revenue"])
+    if not forecaster.ML_LOADED:  # heuristic is known to be weather-monotonic; the real model may differ
+        assert hot["predicted_revenue"] > rain["predicted_revenue"], (hot["predicted_revenue"], rain["predicted_revenue"])
     assert c.post("/forecasts/predict", json={"shop_id": "shop_bean_01", "horizon_days": 15}).status_code == 422
     assert c.post("/forecasts/predict", json={"shop_id": "ghost"}).status_code == 404
     params = list(inspect.signature(forecaster.predict_shop).parameters)
@@ -163,6 +177,7 @@ def test_briefings_and_dispatch(c, monkeypatch_post):
     assert m.brief_type == "morning" and m.forecast and "Morning Roast Cafe" in m.message_text
     n = BriefingPayload.model_validate(c.post("/demo/trigger-night/shop_bean_01?send_whatsapp=true").json())
     assert n.brief_type == "night" and n.bulk_offers and "Bulk deal" in n.message_text, n.message_text
+    assert "You're in at $3.36/L, saving *$30.24*" in n.message_text, n.message_text
     assert c.post("/demo/trigger-morning/ghost").status_code == 404
     assert monkeypatch_post == []  # no recipient configured -> nothing sent, even with send_whatsapp=true
 
@@ -190,6 +205,12 @@ def test_weather():
         weather._cache.clear()
         off = weather.get_weather(41.01, 28.98, 2)
         assert len(off) == 2 and weather.last_status["source"] == "fallback" and off[0]["temp_c"] == weather.DEFAULT_TEMP_C
+        real_today = weather.today
+        weather.today = lambda: real_today() + weather.timedelta(days=1)  # cross midnight with a warm cache
+        try:
+            assert weather.get_weather(41.01, 28.98, 2)[0]["date"] > off[0]["date"]
+        finally:
+            weather.today = real_today
     finally:
         weather.httpx.get = real_get
         weather._cache.clear()
@@ -219,7 +240,12 @@ def main() -> None:
             assert c.get("/shops/shop_new").status_code == 200
             inv = {i["sku_id"]: i["quantity_on_hand"] for i in c.get("/shops/shop_bean_01").json()["inventory"]}
             assert inv[OAT] == 40.0, inv
-        print("PASS test_restart_recovery")
+            print("PASS test_restart_recovery")
+            c.post("/demo/reset?confirm=true")
+            text = c.post("/demo/trigger-night/shop_bean_01").json()["message_text"]
+            if not forecaster.ML_LOADED:  # seeded 132 L at $3.78; bean_01's suggested 84 L crosses 150 L
+                assert "at $3.78/L" in text and "drops to $3.36/L" in text, text
+            print("PASS test_night_brief_unjoined")
     finally:
         scheduler.httpx.post = real_post
 

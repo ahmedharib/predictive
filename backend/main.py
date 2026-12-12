@@ -6,6 +6,7 @@ Run with:
 
 from __future__ import annotations
 
+import math
 import sqlite3
 from contextlib import asynccontextmanager
 from typing import List
@@ -85,6 +86,9 @@ def list_shops():
 @app.post("/shops", response_model=ShopProfile, status_code=201)
 def onboard_shop(shop: ShopProfile):
     used = {c.sku_id for item in shop.menu for c in item.recipe} | {inv.sku_id for inv in shop.inventory}
+    bad_qty = [i.sku_id for i in shop.inventory if not math.isfinite(i.quantity_on_hand) or i.quantity_on_hand < 0]
+    if bad_qty:
+        raise HTTPException(status_code=422, detail=f"quantity_on_hand must be finite and >= 0 for {bad_qty}")
     unknown = sorted(used - SKU_MAP.keys())
     if unknown:
         raise HTTPException(status_code=422, detail=f"Unknown sku_id(s) {unknown}; use /catalog/skus")
