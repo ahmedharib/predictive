@@ -39,6 +39,9 @@ def test_startup_seed_and_contracts(c):
     shops = c.get("/shops").json()
     assert len(shops) == 5 and all(ShopProfile.model_validate(s) for s in shops)
     assert c.post("/demo/reset").status_code == 400  # needs explicit confirm
+    tunnel = c.post("/demo/reset?confirm=true", headers={"x-forwarded-for": "203.0.113.7"})
+    assert tunnel.status_code == 403, tunnel.text
+    assert TestClient(app, client=("203.0.113.7", 1)).post("/demo/reset?confirm=true").status_code == 403
     assert c.post("/demo/reset?confirm=true").json()["shops"] == 5
 
 
@@ -180,6 +183,9 @@ def test_briefings_and_dispatch(c, monkeypatch_post):
     assert "You're in at $3.36/L, saving *$30.24*" in n.message_text, n.message_text
     assert c.post("/demo/trigger-morning/ghost").status_code == 404
     assert monkeypatch_post == []  # no recipient configured -> nothing sent, even with send_whatsapp=true
+    r = c.post("/demo/trigger-night/shop_bean_01?send_whatsapp=true")
+    assert r.headers["X-Brief-Dispatch"] == "not-sent" and "Pool delivery" in r.json()["message_text"]
+    assert c.post("/demo/trigger-morning/shop_bean_01").headers["X-Brief-Dispatch"] == "not-requested"
 
     scheduler.BRIEF_TEST_RECIPIENT = "whatsapp:+900000000000"
     try:
@@ -193,9 +199,24 @@ def test_briefings_and_dispatch(c, monkeypatch_post):
     assert "hour='7'" in jobs["morning"] and "hour='21'" in jobs["night"], jobs
 
 
+def test_morning_is_today(c):
+    seen = []
+    real = forecaster.predict_shop
+    forecaster.predict_shop = lambda shop, horizon_days=1, weather_forecast=None: (
+        seen.append(weather_forecast[0]["date"]), real(shop, horizon_days, weather_forecast))[1]
+    try:
+        c.post("/demo/trigger-morning/shop_bean_01")
+        c.post("/forecasts/predict", json={"shop_id": "shop_bean_01"})
+    finally:
+        forecaster.predict_shop = real
+    assert seen[0] == db.today().isoformat() and seen[1] > seen[0], seen
+
+
 def test_weather():
     weather._cache.clear()
     live = weather.get_weather(41.01, 28.98, 3)
+    today_first = weather.get_weather(40.71, -74.0, 1, start_offset=0)  # NY coords, app-calendar dates
+    assert today_first[0]["date"] == db.today().isoformat(), today_first
     assert len(live) == 3 and live[0]["date"] > db.today().isoformat(), live
     print("  live weather source:", weather.last_status)
 
@@ -226,7 +247,7 @@ def main() -> None:
 
     scheduler.httpx.post = lambda url, json, timeout: (sent.append(json), _Ok())[1]
     try:
-        with TestClient(app) as c:
+        with TestClient(app, client=("127.0.0.1", 50000)) as c:
             for test in (test_startup_seed_and_contracts, test_oat_milk_demo_scenario, test_repeat_and_invalid_joins,
                          test_refresh_preserves_commitments, test_inventory, test_onboarding, test_forecasts):
                 test(c)
@@ -235,7 +256,7 @@ def main() -> None:
             print("PASS test_briefings_and_dispatch")
 
         # Restart recovery: new app lifecycle on the same DB keeps commitments, inventory and new shops.
-        with TestClient(app) as c:
+        with TestClient(app, client=("127.0.0.1", 50000)) as c:
             assert oat_offer(c)["total_pooled_qty"] == 168.0
             assert c.get("/shops/shop_new").status_code == 200
             inv = {i["sku_id"]: i["quantity_on_hand"] for i in c.get("/shops/shop_bean_01").json()["inventory"]}
@@ -246,6 +267,8 @@ def main() -> None:
             if not forecaster.ML_LOADED:  # seeded 132 L at $3.78; bean_01's suggested 84 L crosses 150 L
                 assert "at $3.78/L" in text and "drops to $3.36/L" in text, text
             print("PASS test_night_brief_unjoined")
+            test_morning_is_today(c)
+            print("PASS test_morning_is_today")
     finally:
         scheduler.httpx.post = real_post
 

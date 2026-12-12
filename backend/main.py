@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 
 load_dotenv()  # before backend modules read env vars
 
-from fastapi import FastAPI, HTTPException  # noqa: E402
+from fastapi import FastAPI, HTTPException, Request, Response  # noqa: E402
 
 from backend import bulk_engine, db, scheduler, weather  # noqa: E402
 from backend.forecaster import ML_IMPORT_ERROR, ML_LOADED, run_forecast  # noqa: E402
@@ -137,30 +137,36 @@ def join_bulk_pool(pool_id: str, req: BulkPoolJoinRequest):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-def _brief(build, shop_id: str, send_whatsapp: bool) -> BriefingPayload:
+def _brief(build, shop_id: str, send_whatsapp: bool, response: Response) -> BriefingPayload:
     try:
         payload = build(shop_id)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+    # A payload is not a delivery: this header says whether the bot accepted it (not whether Twilio delivered).
+    status = "not-requested"
     if send_whatsapp:
-        scheduler.dispatch(payload)
+        status = "accepted-by-bot" if scheduler.dispatch(payload) else "not-sent"
+    response.headers["X-Brief-Dispatch"] = status
     return payload
 
 
 @app.post("/demo/trigger-morning/{shop_id}", response_model=BriefingPayload)
-def trigger_morning_brief(shop_id: str, send_whatsapp: bool = False):
-    return _brief(scheduler.build_morning_brief, shop_id, send_whatsapp)
+def trigger_morning_brief(shop_id: str, response: Response, send_whatsapp: bool = False):
+    return _brief(scheduler.build_morning_brief, shop_id, send_whatsapp, response)
 
 
 @app.post("/demo/trigger-night/{shop_id}", response_model=BriefingPayload)
-def trigger_night_brief(shop_id: str, send_whatsapp: bool = False):
-    return _brief(scheduler.build_night_brief, shop_id, send_whatsapp)
+def trigger_night_brief(shop_id: str, response: Response, send_whatsapp: bool = False):
+    return _brief(scheduler.build_night_brief, shop_id, send_whatsapp, response)
 
 
 @app.post("/demo/reset")
-def reset_demo_data(confirm: bool = False):
+def reset_demo_data(request: Request, confirm: bool = False):
     """DESTRUCTIVE: wipe the DB back to the synthetic demo seed. Requires ?confirm=true.
-    Normal restarts never reseed; they keep existing data."""
+    Normal restarts never reseed; they keep existing data. Local callers only."""
+    host = request.client.host if request.client else ""
+    if host not in ("127.0.0.1", "::1") or "x-forwarded-for" in request.headers:  # tunnel/proxy traffic
+        raise HTTPException(status_code=403, detail="Demo reset is only allowed from this machine")
     if not confirm:
         raise HTTPException(status_code=400, detail="This wipes all data. Call /demo/reset?confirm=true")
     db.seed_demo_data()

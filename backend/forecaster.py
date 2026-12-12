@@ -28,7 +28,7 @@ try:
 
     ML_LOADED = True
     ML_IMPORT_ERROR = None
-except ImportError as exc:
+except Exception as exc:  # also covers a missing model.joblib (gitignored) loaded at import
     log.warning("ml.predictor not available (%s); using fallback heuristic predictor", exc)
     ML_LOADED = False
     ML_IMPORT_ERROR = str(exc)
@@ -106,8 +106,9 @@ def run_forecast(
     horizon_days: int = 1,
     override_temp_c: Optional[float] = None,
     override_is_rainy: Optional[bool] = None,
+    start_offset: int = 1,  # 1 = from tomorrow (API default); 0 = from today (morning brief)
 ) -> ForecastResponse:
-    weather = [dict(d) for d in get_weather(shop.latitude, shop.longitude, horizon_days)]
+    weather = [dict(d) for d in get_weather(shop.latitude, shop.longitude, horizon_days, start_offset)]
     for day in weather:  # "what if it rains?" scenarios from the bot
         if override_temp_c is not None:
             day["temp_c"] = override_temp_c

@@ -44,14 +44,14 @@ def _shop_or_raise(shop_id: str):
 
 def build_morning_brief(shop_id: str) -> BriefingPayload:
     shop = _shop_or_raise(shop_id)
-    fc = run_forecast(shop, horizon_days=1)
+    fc = run_forecast(shop, horizon_days=1, start_offset=0)  # 07:00 brief is about today
     risks = [r for r in fc.order_recommendations if r.stockout_risk == RiskLevel.HIGH]
     alert = (f"⚠️ *{risks[0].sku_name}* running low ({risks[0].current_stock:g}{risks[0].unit} left)."
              if risks else "✅ Inventory looks healthy.")
     insight = f"\n💡 {fc.key_insights[0]}" if fc.key_insights else ""
     msg = (f"Good morning, {shop.name}! ☀️\n"
            f"Weather: {fc.weather_summary}\n"
-           f"Forecast: *${fc.predicted_revenue:,.0f}* revenue | *${fc.predicted_gross_profit:,.0f}* profit\n"
+           f"Today's forecast: *${fc.predicted_revenue:,.0f}* revenue | *${fc.predicted_gross_profit:,.0f}* profit\n"
            f"{alert}{insight}\n"
            f"Reply with any question, or 'forecast week' for 7-day numbers.")
     return BriefingPayload(shop_id=shop.shop_id, brief_type="morning", whatsapp_number=shop.whatsapp_number,
@@ -78,11 +78,14 @@ def build_night_brief(shop_id: str, refresh_pools: bool = True) -> BriefingPaylo
         else:
             with_you = bulk_engine.tier_price(SKU_MAP[best.sku_id], best.total_pooled_qty + best.shop_requested_qty)[0]
             action = (f"Add your {best.shop_requested_qty:g}{best.unit} and it drops to {p(with_you)}/{best.unit}. "
-                      f"Reply 'JOIN {best.pool_id}' to save *${best.estimated_shop_savings:,.2f}*.")
+                      f"Reply 'JOIN {best.pool_id}' to save *${best.estimated_shop_savings:,.2f}* "
+                      f"(or name your own amount).")
         pool_line = (f"\n\n🤝 *Bulk deal:* {best.participating_shop_count} nearby shops pooling "
                      f"{best.total_pooled_qty:g}{best.unit} of {best.sku_name} at "
-                     f"{p(best.current_pooled_unit_price)}/{best.unit} (solo {p(best.solo_unit_price)}). {action}")
-    msg = f"🌙 Evening wrap-up for {shop.name}\nOrders for tomorrow:\n{order_lines}{pool_line}"
+                     f"{p(best.current_pooled_unit_price)}/{best.unit} (solo {p(best.solo_unit_price)}). {action}\n"
+                     f"📦 Pool delivery {best.delivery_date:%a %d %b}; join by {best.cutoff_time:%a %d %b %H:%M} "
+                     f"Istanbul time. It won't arrive in time for tomorrow.")
+    msg = f"🌙 Evening wrap-up for {shop.name}\nRestock needed for tomorrow (usual supplier):\n{order_lines}{pool_line}"
     return BriefingPayload(shop_id=shop.shop_id, brief_type="night", whatsapp_number=shop.whatsapp_number,
                            message_text=msg, forecast=fc, bulk_offers=offers)
 

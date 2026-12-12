@@ -9,7 +9,7 @@ from typing import Dict, List, Tuple
 
 import httpx
 
-from backend.db import now_iso, today
+from backend.db import APP_TZ, now_iso, today
 
 log = logging.getLogger(__name__)
 
@@ -24,18 +24,18 @@ last_status: Dict[str, str] = {"source": "none", "detail": "no request yet", "at
 _cache: Dict[tuple, Tuple[float, List[dict]]] = {}
 
 
-def _fallback(horizon_days: int) -> List[dict]:
-    start = today() + timedelta(days=1)
+def _fallback(horizon_days: int, start_offset: int) -> List[dict]:
+    start = today() + timedelta(days=start_offset)
     return [
         {"date": (start + timedelta(days=i)).isoformat(), "temp_c": DEFAULT_TEMP_C, "is_rainy": False}
         for i in range(horizon_days)
     ]
 
 
-def get_weather(latitude: float, longitude: float, horizon_days: int = 1) -> List[dict]:
-    """Daily forecast starting tomorrow, exactly `horizon_days` entries in the shape
+def get_weather(latitude: float, longitude: float, horizon_days: int = 1, start_offset: int = 1) -> List[dict]:
+    """Daily forecast starting today + `start_offset` (1 = tomorrow), exactly `horizon_days` entries in the shape
     predict_shop() expects: [{"date": "2026-12-13", "temp_c": 31.0, "is_rainy": False}, ...]."""
-    key = (round(latitude, 2), round(longitude, 2), horizon_days, today())  # new day -> new "tomorrow"
+    key = (round(latitude, 2), round(longitude, 2), horizon_days, start_offset, today())  # new day -> new "tomorrow"
     hit = _cache.get(key)
     if hit and hit[0] > time.time():
         return hit[1]
@@ -47,8 +47,8 @@ def get_weather(latitude: float, longitude: float, horizon_days: int = 1) -> Lis
                 "latitude": latitude,
                 "longitude": longitude,
                 "daily": "temperature_2m_max,precipitation_sum",
-                "timezone": "auto",
-                "forecast_days": horizon_days + 1,  # +1 because day 0 is today
+                "timezone": str(APP_TZ),  # same calendar as the app, whatever the shop's coordinates
+                "forecast_days": horizon_days + start_offset + 1,
             },
             timeout=5.0,
         )
@@ -61,7 +61,9 @@ def get_weather(latitude: float, longitude: float, horizon_days: int = 1) -> Lis
                 "is_rainy": (p or 0.0) > 1.0,
             }
             for d, t, p in zip(daily["time"], daily["temperature_2m_max"], daily["precipitation_sum"])
-        ][1 : horizon_days + 1]
+        ]
+        start = (today() + timedelta(days=start_offset)).isoformat()
+        days = [d for d in days if d["date"] >= start][:horizon_days]
         if len(days) != horizon_days:
             raise ValueError(f"expected {horizon_days} days, got {len(days)}")
         _cache[key] = (time.time() + CACHE_TTL_S, days)
@@ -69,7 +71,7 @@ def get_weather(latitude: float, longitude: float, horizon_days: int = 1) -> Lis
         return days
     except Exception as exc:  # venue Wi-Fi drops must never break a forecast
         log.warning("Open-Meteo unavailable (%s); using default weather", exc)
-        days = _fallback(horizon_days)
+        days = _fallback(horizon_days, start_offset)
         last_status.update(source="fallback", detail=f"{type(exc).__name__}: {exc}"[:200], at=now_iso())
         _cache[key] = (time.time() + FALLBACK_TTL_S, days)
         return days
