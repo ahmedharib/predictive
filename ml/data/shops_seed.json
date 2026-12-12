@@ -1,0 +1,643 @@
+[
+  {
+    "shop_id": "shop_bean_01",
+    "name": "Morning Roast Cafe",
+    "business_type": "coffee_shop",
+    "neighborhood": "Downtown",
+    "latitude": 40.7128,
+    "longitude": -74.006,
+    "whatsapp_number": "+15550100001",
+    "menu": [
+      {
+        "item_id": "ITEM-ICED-OAT-LATTE",
+        "name": "Iced Oat Latte",
+        "selling_price": 5.75,
+        "margin_pct": 0.72,
+        "recipe": [
+          {
+            "sku_id": "ING-ARABICA-BEANS",
+            "quantity_per_item": 0.018
+          },
+          {
+            "sku_id": "ING-OAT-MILK",
+            "quantity_per_item": 0.24
+          },
+          {
+            "sku_id": "ING-CUPS-12OZ",
+            "quantity_per_item": 1.0
+          }
+        ]
+      },
+      {
+        "item_id": "ITEM-FLAT-WHITE",
+        "name": "Flat White",
+        "selling_price": 4.75,
+        "margin_pct": 0.76,
+        "recipe": [
+          {
+            "sku_id": "ING-ARABICA-BEANS",
+            "quantity_per_item": 0.018
+          },
+          {
+            "sku_id": "ING-WHOLE-MILK",
+            "quantity_per_item": 0.18
+          },
+          {
+            "sku_id": "ING-CUPS-12OZ",
+            "quantity_per_item": 1.0
+          }
+        ]
+      },
+      {
+        "item_id": "ITEM-CROISSANT",
+        "name": "Butter Croissant",
+        "selling_price": 3.95,
+        "margin_pct": 0.68,
+        "recipe": [
+          {
+            "sku_id": "ING-CROISSANT-FROZEN",
+            "quantity_per_item": 1.0
+          },
+          {
+            "sku_id": "ING-TAKEOUT-BAG",
+            "quantity_per_item": 0.5
+          }
+        ]
+      }
+    ],
+    "inventory": [
+      {
+        "sku_id": "ING-ARABICA-BEANS",
+        "quantity_on_hand": 14.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253301"
+      },
+      {
+        "sku_id": "ING-OAT-MILK",
+        "quantity_on_hand": 18.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253306"
+      },
+      {
+        "sku_id": "ING-WHOLE-MILK",
+        "quantity_on_hand": 25.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253308"
+      },
+      {
+        "sku_id": "ING-CUPS-12OZ",
+        "quantity_on_hand": 650.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253310"
+      },
+      {
+        "sku_id": "ING-CROISSANT-FROZEN",
+        "quantity_on_hand": 45.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253313"
+      },
+      {
+        "sku_id": "ING-TAKEOUT-BAG",
+        "quantity_on_hand": 300.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253316"
+      }
+    ]
+  },
+  {
+    "shop_id": "shop_burger_01",
+    "name": "Smash & Dash",
+    "business_type": "fast_food",
+    "neighborhood": "Downtown",
+    "latitude": 40.7145,
+    "longitude": -74.0042,
+    "whatsapp_number": "+15550100002",
+    "menu": [
+      {
+        "item_id": "ITEM-SMASH-BURGER",
+        "name": "Double Smash Burger",
+        "selling_price": 11.5,
+        "margin_pct": 0.62,
+        "recipe": [
+          {
+            "sku_id": "ING-BEEF-PATTY",
+            "quantity_per_item": 2.0
+          },
+          {
+            "sku_id": "ING-BRIOCHE-BUN",
+            "quantity_per_item": 1.0
+          },
+          {
+            "sku_id": "ING-CHEDDAR-SLICE",
+            "quantity_per_item": 2.0
+          },
+          {
+            "sku_id": "ING-TAKEOUT-BAG",
+            "quantity_per_item": 1.0
+          }
+        ]
+      },
+      {
+        "item_id": "ITEM-FRIES",
+        "name": "Crispy Fries",
+        "selling_price": 4.25,
+        "margin_pct": 0.78,
+        "recipe": [
+          {
+            "sku_id": "ING-FRIES-FROZEN",
+            "quantity_per_item": 0.22
+          },
+          {
+            "sku_id": "ING-TAKEOUT-BAG",
+            "quantity_per_item": 0.5
+          }
+        ]
+      }
+    ],
+    "inventory": [
+      {
+        "sku_id": "ING-BEEF-PATTY",
+        "quantity_on_hand": 90.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253335"
+      },
+      {
+        "sku_id": "ING-BRIOCHE-BUN",
+        "quantity_on_hand": 60.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253338"
+      },
+      {
+        "sku_id": "ING-CHEDDAR-SLICE",
+        "quantity_on_hand": 220.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253340"
+      },
+      {
+        "sku_id": "ING-FRIES-FROZEN",
+        "quantity_on_hand": 25.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253343"
+      },
+      {
+        "sku_id": "ING-TAKEOUT-BAG",
+        "quantity_on_hand": 180.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.253346"
+      }
+    ]
+  },
+  {
+    "shop_id": "shop_bean_02",
+    "name": "Velvet Steam Espresso",
+    "business_type": "coffee_shop",
+    "neighborhood": "Downtown",
+    "latitude": 40.7139,
+    "longitude": -74.0071,
+    "whatsapp_number": "+15550100003",
+    "menu": [
+      {
+        "item_id": "ITEM-ICED-OAT-LATTE",
+        "name": "Iced Oat Latte",
+        "selling_price": 5.95,
+        "margin_pct": 0.73,
+        "recipe": [
+          {
+            "sku_id": "ING-ARABICA-BEANS",
+            "quantity_per_item": 0.018
+          },
+          {
+            "sku_id": "ING-OAT-MILK",
+            "quantity_per_item": 0.24
+          },
+          {
+            "sku_id": "ING-CUPS-12OZ",
+            "quantity_per_item": 1.0
+          }
+        ]
+      },
+      {
+        "item_id": "ITEM-FLAT-WHITE",
+        "name": "Flat White",
+        "selling_price": 4.85,
+        "margin_pct": 0.76,
+        "recipe": [
+          {
+            "sku_id": "ING-ARABICA-BEANS",
+            "quantity_per_item": 0.018
+          },
+          {
+            "sku_id": "ING-WHOLE-MILK",
+            "quantity_per_item": 0.18
+          },
+          {
+            "sku_id": "ING-CUPS-12OZ",
+            "quantity_per_item": 1.0
+          }
+        ]
+      },
+      {
+        "item_id": "ITEM-CROISSANT",
+        "name": "Butter Croissant",
+        "selling_price": 4.1,
+        "margin_pct": 0.69,
+        "recipe": [
+          {
+            "sku_id": "ING-CROISSANT-FROZEN",
+            "quantity_per_item": 1.0
+          },
+          {
+            "sku_id": "ING-TAKEOUT-BAG",
+            "quantity_per_item": 0.5
+          }
+        ]
+      }
+    ],
+    "inventory": [
+      {
+        "sku_id": "ING-ARABICA-BEANS",
+        "quantity_on_hand": 12.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254568"
+      },
+      {
+        "sku_id": "ING-OAT-MILK",
+        "quantity_on_hand": 10.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254571"
+      },
+      {
+        "sku_id": "ING-WHOLE-MILK",
+        "quantity_on_hand": 22.0,
+        "nearest_expiry_date": "2026-12-14",
+        "updated_at": "2026-12-12T08:08:43.254581"
+      },
+      {
+        "sku_id": "ING-CUPS-12OZ",
+        "quantity_on_hand": 500.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254584"
+      },
+      {
+        "sku_id": "ING-CROISSANT-FROZEN",
+        "quantity_on_hand": 60.0,
+        "nearest_expiry_date": "2026-12-13",
+        "updated_at": "2026-12-12T08:08:43.254587"
+      },
+      {
+        "sku_id": "ING-TAKEOUT-BAG",
+        "quantity_on_hand": 260.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254590"
+      }
+    ]
+  },
+  {
+    "shop_id": "shop_bean_03",
+    "name": "Midtown Grindhouse",
+    "business_type": "coffee_shop",
+    "neighborhood": "Midtown",
+    "latitude": 40.7549,
+    "longitude": -73.984,
+    "whatsapp_number": "+15550100004",
+    "menu": [
+      {
+        "item_id": "ITEM-ICED-OAT-LATTE",
+        "name": "Iced Oat Latte",
+        "selling_price": 6.15,
+        "margin_pct": 0.74,
+        "recipe": [
+          {
+            "sku_id": "ING-ARABICA-BEANS",
+            "quantity_per_item": 0.018
+          },
+          {
+            "sku_id": "ING-OAT-MILK",
+            "quantity_per_item": 0.24
+          },
+          {
+            "sku_id": "ING-CUPS-12OZ",
+            "quantity_per_item": 1.0
+          }
+        ]
+      },
+      {
+        "item_id": "ITEM-FLAT-WHITE",
+        "name": "Flat White",
+        "selling_price": 5.0,
+        "margin_pct": 0.77,
+        "recipe": [
+          {
+            "sku_id": "ING-ARABICA-BEANS",
+            "quantity_per_item": 0.018
+          },
+          {
+            "sku_id": "ING-WHOLE-MILK",
+            "quantity_per_item": 0.18
+          },
+          {
+            "sku_id": "ING-CUPS-12OZ",
+            "quantity_per_item": 1.0
+          }
+        ]
+      },
+      {
+        "item_id": "ITEM-CROISSANT",
+        "name": "Butter Croissant",
+        "selling_price": 4.25,
+        "margin_pct": 0.7,
+        "recipe": [
+          {
+            "sku_id": "ING-CROISSANT-FROZEN",
+            "quantity_per_item": 1.0
+          },
+          {
+            "sku_id": "ING-TAKEOUT-BAG",
+            "quantity_per_item": 0.5
+          }
+        ]
+      }
+    ],
+    "inventory": [
+      {
+        "sku_id": "ING-ARABICA-BEANS",
+        "quantity_on_hand": 18.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254603"
+      },
+      {
+        "sku_id": "ING-OAT-MILK",
+        "quantity_on_hand": 28.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254605"
+      },
+      {
+        "sku_id": "ING-WHOLE-MILK",
+        "quantity_on_hand": 30.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254608"
+      },
+      {
+        "sku_id": "ING-CUPS-12OZ",
+        "quantity_on_hand": 800.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254611"
+      },
+      {
+        "sku_id": "ING-CROISSANT-FROZEN",
+        "quantity_on_hand": 50.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254613"
+      },
+      {
+        "sku_id": "ING-TAKEOUT-BAG",
+        "quantity_on_hand": 400.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254615"
+      }
+    ]
+  },
+  {
+    "shop_id": "shop_bean_04",
+    "name": "Bryant Park Brew",
+    "business_type": "coffee_shop",
+    "neighborhood": "Midtown",
+    "latitude": 40.7536,
+    "longitude": -73.9832,
+    "whatsapp_number": "+15550100005",
+    "menu": [
+      {
+        "item_id": "ITEM-ICED-OAT-LATTE",
+        "name": "Iced Oat Latte",
+        "selling_price": 5.95,
+        "margin_pct": 0.73,
+        "recipe": [
+          {
+            "sku_id": "ING-ARABICA-BEANS",
+            "quantity_per_item": 0.018
+          },
+          {
+            "sku_id": "ING-OAT-MILK",
+            "quantity_per_item": 0.24
+          },
+          {
+            "sku_id": "ING-CUPS-12OZ",
+            "quantity_per_item": 1.0
+          }
+        ]
+      },
+      {
+        "item_id": "ITEM-FLAT-WHITE",
+        "name": "Flat White",
+        "selling_price": 4.85,
+        "margin_pct": 0.76,
+        "recipe": [
+          {
+            "sku_id": "ING-ARABICA-BEANS",
+            "quantity_per_item": 0.018
+          },
+          {
+            "sku_id": "ING-WHOLE-MILK",
+            "quantity_per_item": 0.18
+          },
+          {
+            "sku_id": "ING-CUPS-12OZ",
+            "quantity_per_item": 1.0
+          }
+        ]
+      }
+    ],
+    "inventory": [
+      {
+        "sku_id": "ING-ARABICA-BEANS",
+        "quantity_on_hand": 10.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254621"
+      },
+      {
+        "sku_id": "ING-OAT-MILK",
+        "quantity_on_hand": 14.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254623"
+      },
+      {
+        "sku_id": "ING-WHOLE-MILK",
+        "quantity_on_hand": 18.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254627"
+      },
+      {
+        "sku_id": "ING-CUPS-12OZ",
+        "quantity_on_hand": 450.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254629"
+      }
+    ]
+  },
+  {
+    "shop_id": "shop_burger_02",
+    "name": "Liberty Burger Co.",
+    "business_type": "fast_food",
+    "neighborhood": "Downtown",
+    "latitude": 40.7118,
+    "longitude": -74.0095,
+    "whatsapp_number": "+15550100006",
+    "menu": [
+      {
+        "item_id": "ITEM-SMASH-BURGER",
+        "name": "Double Smash Burger",
+        "selling_price": 11.95,
+        "margin_pct": 0.63,
+        "recipe": [
+          {
+            "sku_id": "ING-BEEF-PATTY",
+            "quantity_per_item": 2.0
+          },
+          {
+            "sku_id": "ING-BRIOCHE-BUN",
+            "quantity_per_item": 1.0
+          },
+          {
+            "sku_id": "ING-CHEDDAR-SLICE",
+            "quantity_per_item": 2.0
+          },
+          {
+            "sku_id": "ING-TAKEOUT-BAG",
+            "quantity_per_item": 1.0
+          }
+        ]
+      },
+      {
+        "item_id": "ITEM-FRIES",
+        "name": "Crispy Fries",
+        "selling_price": 4.5,
+        "margin_pct": 0.79,
+        "recipe": [
+          {
+            "sku_id": "ING-FRIES-FROZEN",
+            "quantity_per_item": 0.22
+          },
+          {
+            "sku_id": "ING-TAKEOUT-BAG",
+            "quantity_per_item": 0.5
+          }
+        ]
+      }
+    ],
+    "inventory": [
+      {
+        "sku_id": "ING-BEEF-PATTY",
+        "quantity_on_hand": 85.0,
+        "nearest_expiry_date": "2026-12-14",
+        "updated_at": "2026-12-12T08:08:43.254635"
+      },
+      {
+        "sku_id": "ING-BRIOCHE-BUN",
+        "quantity_on_hand": 72.0,
+        "nearest_expiry_date": "2026-12-13",
+        "updated_at": "2026-12-12T08:08:43.254637"
+      },
+      {
+        "sku_id": "ING-CHEDDAR-SLICE",
+        "quantity_on_hand": 200.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254640"
+      },
+      {
+        "sku_id": "ING-FRIES-FROZEN",
+        "quantity_on_hand": 22.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254651"
+      },
+      {
+        "sku_id": "ING-TAKEOUT-BAG",
+        "quantity_on_hand": 190.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254653"
+      }
+    ]
+  },
+  {
+    "shop_id": "shop_burger_03",
+    "name": "Midtown Melt & Fries",
+    "business_type": "fast_food",
+    "neighborhood": "Midtown",
+    "latitude": 40.7562,
+    "longitude": -73.9865,
+    "whatsapp_number": "+15550100007",
+    "menu": [
+      {
+        "item_id": "ITEM-SMASH-BURGER",
+        "name": "Double Smash Burger",
+        "selling_price": 12.25,
+        "margin_pct": 0.64,
+        "recipe": [
+          {
+            "sku_id": "ING-BEEF-PATTY",
+            "quantity_per_item": 2.0
+          },
+          {
+            "sku_id": "ING-BRIOCHE-BUN",
+            "quantity_per_item": 1.0
+          },
+          {
+            "sku_id": "ING-CHEDDAR-SLICE",
+            "quantity_per_item": 2.0
+          },
+          {
+            "sku_id": "ING-TAKEOUT-BAG",
+            "quantity_per_item": 1.0
+          }
+        ]
+      },
+      {
+        "item_id": "ITEM-FRIES",
+        "name": "Crispy Fries",
+        "selling_price": 4.6,
+        "margin_pct": 0.8,
+        "recipe": [
+          {
+            "sku_id": "ING-FRIES-FROZEN",
+            "quantity_per_item": 0.22
+          },
+          {
+            "sku_id": "ING-TAKEOUT-BAG",
+            "quantity_per_item": 0.5
+          }
+        ]
+      }
+    ],
+    "inventory": [
+      {
+        "sku_id": "ING-BEEF-PATTY",
+        "quantity_on_hand": 110.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254662"
+      },
+      {
+        "sku_id": "ING-BRIOCHE-BUN",
+        "quantity_on_hand": 64.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254664"
+      },
+      {
+        "sku_id": "ING-CHEDDAR-SLICE",
+        "quantity_on_hand": 260.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254666"
+      },
+      {
+        "sku_id": "ING-FRIES-FROZEN",
+        "quantity_on_hand": 30.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254669"
+      },
+      {
+        "sku_id": "ING-TAKEOUT-BAG",
+        "quantity_on_hand": 240.0,
+        "nearest_expiry_date": null,
+        "updated_at": "2026-12-12T08:08:43.254671"
+      }
+    ]
+  }
+]
