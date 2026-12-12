@@ -66,7 +66,7 @@ This is your core differentiator. Build two key functions:
 ### Step 4: Morning & Night Proactive Scheduler (`backend/scheduler.py`)
 Use `APScheduler` (`BackgroundScheduler` or `AsyncIOScheduler`):
 1. Schedule two jobs:
-   - **Morning Job (07:00):** For each active shop, call forecast → build concise Morning Brief → POST to Person 3's outbound webhook / Twilio sender.
+   - **Morning Job (07:00):** For each active shop, call forecast → build concise Morning Brief → POST to Person 3's outbound webhook (`/whatsapp/send-brief`).
    - **Night Job (21:00):** Refresh bulk pools → build Night Order + Bulk-Pool Brief → send to each shop.
 2. **Demo Trigger Endpoints (`/demo/trigger-morning/{shop_id}` and `/demo/trigger-night/{shop_id}`):**
    - Execute the exact same logic on demand and optionally trigger WhatsApp delivery if `?send_whatsapp=true` is passed, returning `BriefingPayload` in the HTTP response.

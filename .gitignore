@@ -7,3 +7,5 @@ __pycache__/
 *.joblib
 *.pkl
 ml/data/*.csv
+node_modules/
+bot/wa_bridge/auth_info/

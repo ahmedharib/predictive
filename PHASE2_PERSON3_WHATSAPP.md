@@ -1,6 +1,6 @@
 # Phase 2 Guide — Person 3: WhatsApp, AI Agent & Demo Lead
 
-**Your Mission:** Build the merchant-facing WhatsApp interface (`bot/`) powered by Twilio + an LLM tool-calling agent, craft scannable Morning/Night briefing messages, and build a thin 1-page visual dashboard for the live hackathon pitch.
+**Your Mission:** Build the merchant-facing WhatsApp interface (`bot/`) powered by the Meta WhatsApp Cloud API + an LLM tool-calling agent, craft scannable Morning/Night briefing messages, and build a thin 1-page visual dashboard for the live hackathon pitch.
 
 **Your Working Directory:** `bot/` (create `bot/__init__.py`, `bot/whatsapp_app.py`, `bot/agent.py`, `bot/templates.py`, `bot/dashboard.py`).
 
@@ -14,26 +14,31 @@
 Merchant's Phone (WhatsApp)
        │
        ▼
-Twilio Sandbox Webhook ──► bot/whatsapp_app.py (FastAPI on :8001)
-                                 │
-                                 ▼
-                           bot/agent.py (LLM + Tool Calling)
-                                 │
-                                 ▼
-                    Backend API (http://localhost:8000)
+Meta WhatsApp Cloud API Webhook ──► bot/whatsapp_app.py (FastAPI on :8001)
+                                          │
+                                          ▼
+                                    bot/agent.py (LLM + Tool Calling)
+                                          │
+                                          ▼
+                             Backend API (http://localhost:8000)
 ```
 
 ---
 
 ## 2. Step-by-Step Build Order
 
-### Step 1: Twilio WhatsApp Sandbox + Webhook (`bot/whatsapp_app.py`)
-1. Create a free Twilio account → Messaging → **Try it out → Send a WhatsApp message**.
-2. Join the sandbox from your phone (send the `join <code-word>` message to `+1 415 523 8886`).
-3. Expose your local bot port (`8001`) using `ngrok http 8001` (or Cloudflare Tunnel) and set Twilio's *"When a message comes in"* webhook URL to `https://<your-tunnel>/whatsapp/webhook` (`POST`).
-4. Build two routes in `bot/whatsapp_app.py`:
-   - `POST /whatsapp/webhook`: Receives Twilio form params (`From`, `Body`), maps `From` phone number → `shop_id` (via `GET /shops` or fallback to `DEMO_SHOP_ID`), runs `agent.handle_message(shop_id, body)`, and returns TwiML XML (`<Response><Message>...</Message></Response>`).
-   - `POST /whatsapp/send-brief`: Accepts a `BriefingPayload` from Person 2's scheduler/demo trigger and sends an outbound WhatsApp message via `twilio.rest.Client.messages.create(...)`.
+### Step 1: WhatsApp Transport (`bot/wa_bridge/` + `bot/whatsapp_app.py`)
+1. Default transport uses the local Node.js **Baileys WhatsApp Web QR Bridge** (`bot/wa_bridge/index.mjs` on `:3001`, no Meta/Twilio approvals or tunnel needed):
+   ```powershell
+   cd bot\wa_bridge
+   npm install
+   node index.mjs
+   ```
+   Scan the terminal QR code with WhatsApp (**Settings → Linked Devices → Link a Device**).
+2. `bot/whatsapp_app.py` (FastAPI on `:8001`) exposes:
+   - `POST /whatsapp/bridge-incoming`: Receives incoming messages from the Baileys bridge, maps sender phone → `shop_id` (via `GET /shops` or fallback to `DEMO_SHOP_ID`), runs `agent.handle_message(shop_id, body)` (Step 2), and returns `{"reply": ...}`.
+   - `POST /whatsapp/send-brief`: Accepts a `BriefingPayload` from Person 2's scheduler/demo trigger and sends an outbound WhatsApp message via the bridge (`POST http://127.0.0.1:3001/send`).
+   - *(Optional Meta Cloud API fallback via `WHATSAPP_PROVIDER=meta` on `GET/POST /whatsapp/webhook`.)*
 
 ### Step 2: LLM Tool-Calling Agent (`bot/agent.py`)
 Define **5 clean tools** that map 1-to-1 to the backend endpoints (`API_BASE_URL`):
@@ -75,7 +80,7 @@ Create formatting helpers so proactive digests look crisp and consistent:
 ---
 
 ## 3. Definition of Done (Checklist Before Phase 3)
-- [ ] Texting the Twilio sandbox from a real phone hits `/whatsapp/webhook` and gets an intelligent LLM reply backed by `mock_api.py`.
+- [ ] Texting the Meta WhatsApp Cloud API test number from a real phone hits `/whatsapp/webhook` and gets an intelligent LLM reply backed by `mock_api.py`.
 - [ ] All 5 tool calls work via natural WhatsApp messages:
   1. Ask for tomorrow's forecast & revenue
   2. Ask for 7-day forecast ("what if it rains?")
