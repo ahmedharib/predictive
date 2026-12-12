@@ -6,6 +6,7 @@ never which neighbour ordered how much.
 
 from __future__ import annotations
 
+import logging
 import math
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
@@ -16,6 +17,8 @@ from backend import db
 from backend.forecaster import run_forecast
 from shared.catalog import SKU_MAP
 from shared.contracts import BulkPoolJoinResponse, BulkPoolOffer, IngredientSKU, PoolStatus, ShopProfile
+
+log = logging.getLogger(__name__)
 
 POOL_HORIZON_DAYS = 7  # pools buy a week of stock
 MIN_SHOPS_FOR_POOL = 2
@@ -89,8 +92,13 @@ def generate_or_refresh_pools() -> List[str]:
     _lock_expired_pools()
     needs: Dict[Tuple[str, str], Set[str]] = defaultdict(set)
     for shop in db.list_shops():
-        for rec in run_forecast(shop, POOL_HORIZON_DAYS).order_recommendations:
-            if rec.recommended_order_qty > 0:
+        try:
+            recs = run_forecast(shop, POOL_HORIZON_DAYS).order_recommendations
+        except Exception:  # one bad shop/model call must not block every neighbourhood's pools
+            log.exception("Forecast failed for %s; skipped in pool refresh", shop.shop_id)
+            continue
+        for rec in recs:
+            if rec.recommended_order_qty > 0 and rec.sku_id in SKU_MAP:
                 needs[(shop.neighborhood, rec.sku_id)].add(shop.shop_id)
     return [ensure_pool(sku_id, hood) for (hood, sku_id), shops in needs.items()
             if len(shops) >= MIN_SHOPS_FOR_POOL]
