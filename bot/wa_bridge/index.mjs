@@ -11,6 +11,15 @@ import qrcode from "qrcode-terminal";
 const BRIDGE_PORT = Number(process.env.WA_BRIDGE_PORT || 3001);
 const BOT_API_URL = (process.env.BOT_API_URL || "http://127.0.0.1:8001").replace(/\/$/, "");
 
+// Baileys 6.7 occasionally rejects internally inside sendRetryRequest/assertSessions
+// on background peer-sync frames; keep the bridge alive rather than crashing Node.
+process.on("unhandledRejection", (err) => {
+  console.warn("[WA BRIDGE] Ignored unhandledRejection:", err?.message || err);
+});
+process.on("uncaughtException", (err) => {
+  console.warn("[WA BRIDGE] Caught uncaughtException:", err?.message || err);
+});
+
 let sock = null;
 let isConnected = false;
 let ownBareJid = "";
@@ -88,6 +97,8 @@ async function startWhatsApp() {
     logger: pino({ level: "silent" }),
     printQRInTerminal: false,
     markOnlineOnConnect: false,
+    syncFullHistory: false,
+    getMessage: async () => undefined,
   });
 
   sock.ev.on("creds.update", saveCreds);
