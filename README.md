@@ -3,7 +3,7 @@
 A WhatsApp-first AI & ML assistant for coffee shops and fast-food businesses that:
 1. Forecasts next-day and next-week **item demand, revenue, gross profit, waste, and ingredient order quantities** (accounting for recipes/BOM, shelf life, inventory, and weather).
 2. Matches nearby businesses needing the **same standardized ingredient SKUs** into **bulk-buy pools** to unlock supplier volume discounts without exposing private sales data.
-3. Delivers **proactive Morning & Night WhatsApp briefings** plus **on-demand conversational Q&A** via Twilio + LLM tool-calling.
+3. Delivers **proactive Morning & Night WhatsApp briefings** plus **on-demand conversational Q&A** via Meta WhatsApp Cloud API + LLM tool-calling.
 
 ---
 
