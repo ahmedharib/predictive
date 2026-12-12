@@ -98,6 +98,14 @@ async function startWhatsApp() {
     printQRInTerminal: false,
     markOnlineOnConnect: false,
     syncFullHistory: false,
+    maxMsgRetryCount: 0,
+    shouldSyncHistoryMessage: () => false,
+    shouldIgnoreJid: (jid) =>
+      !jid ||
+      jid === "status@broadcast" ||
+      jid.endsWith("@g.us") ||
+      jid.endsWith("@newsletter") ||
+      jid.endsWith("@broadcast"),
     getMessage: async () => undefined,
   });
 
