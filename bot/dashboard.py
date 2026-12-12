@@ -47,7 +47,9 @@ def _trigger_and_send(shop_id: str, brief_type: str, target_phone: str) -> Dict[
     resp.raise_for_status()
     payload = BriefingPayload.model_validate(resp.json())
 
-    if payload.forecast is not None:
+    # Prefer the backend's rich scheduled text (includes Istanbul cutoff/delivery dates);
+    # fall back to local templates only if empty.
+    if not payload.message_text.strip() and payload.forecast is not None:
         if brief_type == "morning":
             payload.message_text = format_morning_brief(
                 ForecastResponse.model_validate(payload.forecast)
@@ -104,6 +106,16 @@ with st.sidebar:
             st.code(out["brief"])
         except Exception as exc:  # noqa: BLE001
             st.error(f"Failed sending Night Brief: {exc}")
+
+    st.divider()
+    if st.button("Reset Demo Data", use_container_width=True):
+        try:
+            r = httpx.post(f"{API_BASE_URL}/demo/reset?confirm=true", timeout=10.0)
+            r.raise_for_status()
+            st.success("Demo database reset cleanly!")
+            st.rerun()
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"Reset failed: {exc}")
 
 col1, col2 = st.columns([1.2, 1.0])
 

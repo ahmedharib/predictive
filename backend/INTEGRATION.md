@@ -43,13 +43,13 @@ uvicorn backend.main:app --host 127.0.0.1 --port 8000
 uvicorn bot.whatsapp_app:app --host 127.0.0.1 --port 8001
 ```
 ```powershell
-ngrok http 8001
+cd bot\wa_bridge; node index.mjs
 ```
 ```powershell
 streamlit run bot/dashboard.py
 ```
 
-Tunnel port **8001 only**. The backend has no authentication; never tunnel port 8000. Run one backend process (no `--workers`), or scheduled briefs are duplicated.
+The local Baileys QR bridge (`bot/wa_bridge/index.mjs` on `:3001`) connects directly to WhatsApp Linked Devices with no public tunnel needed. Never expose port 8000 publicly. Run one backend process (no `--workers`), or scheduled briefs are duplicated.
 
 ## Check
 

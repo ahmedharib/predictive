@@ -70,7 +70,8 @@ def build_night_brief(shop_id: str, refresh_pools: bool = True) -> BriefingPaylo
     order_lines = "\n".join(
         f"• {r.sku_name}: *{r.recommended_order_qty:g}{r.unit}* ({r.recommended_packs} packs, ${r.estimated_solo_cost:,.0f} solo)"
         for r in orders) or "• No reorders needed tonight."
-    best = max(offers, key=lambda o: o.estimated_shop_savings, default=None)
+    active_offers = [o for o in offers if o.participating_shop_count > 0]
+    best = max(active_offers or offers, key=lambda o: o.estimated_shop_savings, default=None)
     pool_line = ""
     if best and best.estimated_shop_savings > 0:
         p = bulk_engine.price_str
