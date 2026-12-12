@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections import defaultdict, deque
 from typing import Any, Callable, Deque, Dict, List, Optional
 
@@ -195,6 +196,17 @@ def _dispatch_tool(shop_id: str, name: str, args: Dict[str, Any]) -> Dict[str, A
     return {"items": result} if isinstance(result, list) else result
 
 
+def _format_for_whatsapp(text: str) -> str:
+    """Normalize Markdown so WhatsApp renders bold cleanly without stray asterisks."""
+    # Convert **bold** -> *bold*
+    cleaned = re.sub(r"\*\*(.+?)\*\*", r"*\1*", text)
+    # Trim accidental inner spaces: * label * -> *label*
+    cleaned = re.sub(r"\*\s*([^\n*]+?)\s*\*", r"*\1*", cleaned)
+    # Move trailing colon outside asterisks so all WhatsApp clients parse bold reliably
+    cleaned = re.sub(r"\*([^\n*:]+):\*(?=\s|$)", r"*\1*:", cleaned)
+    return cleaned
+
+
 def handle_message(shop_id: str, user_message: str) -> str:
     """Process a merchant WhatsApp message with LLM tool-calling and short per-shop history."""
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
@@ -256,6 +268,8 @@ def handle_message(shop_id: str, user_message: str) -> str:
 
     if not reply_text:
         reply_text = "Sorry, I couldn't complete that request right now. Please try rephrasing."
+    else:
+        reply_text = _format_for_whatsapp(reply_text)
 
     history.append({"role": "user", "content": user_message})
     history.append({"role": "assistant", "content": reply_text})

@@ -31,6 +31,25 @@ import type {
 
 const PHONE_STORAGE_KEY = "stocktogether_target_phone";
 
+function renderWhatsAppText(text: string) {
+  return text.split("\n").map((line, lineIdx) => {
+    const tokens = line.split(/(\*[^*\n]+\*|_[^_\n]+_)/g);
+    return (
+      <div key={lineIdx} style={{ minHeight: "1.2em" }}>
+        {tokens.map((tok, i) => {
+          if (tok.startsWith("*") && tok.endsWith("*") && tok.length > 2) {
+            return <strong key={i}>{tok.slice(1, -1)}</strong>;
+          }
+          if (tok.startsWith("_") && tok.endsWith("_") && tok.length > 2) {
+            return <em key={i}>{tok.slice(1, -1)}</em>;
+          }
+          return <span key={i}>{tok}</span>;
+        })}
+      </div>
+    );
+  });
+}
+
 export default function App() {
   const [shops, setShops] = useState<ShopProfile[]>([]);
   const [activeShopId, setActiveShopId] = useState<string>(__DEFAULT_SHOP_ID__ || "shop_bean_01");
@@ -290,7 +309,7 @@ export default function App() {
           )}
 
           {actionFeedback?.preview && (
-            <pre className="brief-preview">{actionFeedback.preview}</pre>
+            <div className="brief-preview">{renderWhatsAppText(actionFeedback.preview)}</div>
           )}
         </aside>
 
