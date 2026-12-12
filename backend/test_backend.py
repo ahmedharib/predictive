@@ -42,6 +42,8 @@ def test_startup_seed_and_contracts(c):
     tunnel = c.post("/demo/reset?confirm=true", headers={"x-forwarded-for": "203.0.113.7"})
     assert tunnel.status_code == 403, tunnel.text
     assert TestClient(app, client=("203.0.113.7", 1)).post("/demo/reset?confirm=true").status_code == 403
+    for headers in ({"forwarded": "for=203.0.113.7"}, {"host": "abc.ngrok.app"}):
+        assert c.post("/demo/reset?confirm=true", headers=headers).status_code == 403, headers
     assert c.post("/demo/reset?confirm=true").json()["shops"] == 5
 
 
@@ -191,6 +193,8 @@ def test_briefings_and_dispatch(c, monkeypatch_post):
     try:
         assert scheduler.dispatch(m)
         assert monkeypatch_post[-1]["whatsapp_number"] == "whatsapp:+900000000000"
+        shown = c.post("/demo/trigger-morning/shop_bean_01").json()
+        assert shown["whatsapp_number"] == "whatsapp:+900000000000", shown["whatsapp_number"]
     finally:
         scheduler.BRIEF_TEST_RECIPIENT = ""
     scheduler.morning_job()  # AUTO_SEND_BRIEFS off -> no send
@@ -247,7 +251,7 @@ def main() -> None:
 
     scheduler.httpx.post = lambda url, json, timeout: (sent.append(json), _Ok())[1]
     try:
-        with TestClient(app, client=("127.0.0.1", 50000)) as c:
+        with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)) as c:
             for test in (test_startup_seed_and_contracts, test_oat_milk_demo_scenario, test_repeat_and_invalid_joins,
                          test_refresh_preserves_commitments, test_inventory, test_onboarding, test_forecasts):
                 test(c)
@@ -256,7 +260,7 @@ def main() -> None:
             print("PASS test_briefings_and_dispatch")
 
         # Restart recovery: new app lifecycle on the same DB keeps commitments, inventory and new shops.
-        with TestClient(app, client=("127.0.0.1", 50000)) as c:
+        with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)) as c:
             assert oat_offer(c)["total_pooled_qty"] == 168.0
             assert c.get("/shops/shop_new").status_code == 200
             inv = {i["sku_id"]: i["quantity_on_hand"] for i in c.get("/shops/shop_bean_01").json()["inventory"]}
@@ -266,6 +270,13 @@ def main() -> None:
             text = c.post("/demo/trigger-night/shop_bean_01").json()["message_text"]
             if not forecaster.ML_LOADED:  # seeded 132 L at $3.78; bean_01's suggested 84 L crosses 150 L
                 assert "at $3.78/L" in text and "drops to $3.36/L" in text, text
+            assert "won't arrive in time" in text
+            real_today = db.today
+            db.today = lambda: real_today() + scheduler.timedelta(days=1)  # after midnight: delivery is "tomorrow"
+            try:
+                assert "won't arrive" not in scheduler.build_night_brief("shop_bean_01", refresh_pools=False).message_text
+            finally:
+                db.today = real_today
             print("PASS test_night_brief_unjoined")
             test_morning_is_today(c)
             print("PASS test_morning_is_today")

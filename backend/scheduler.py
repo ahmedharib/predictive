@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 import os
+from datetime import timedelta
 
 import httpx
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -80,11 +81,12 @@ def build_night_brief(shop_id: str, refresh_pools: bool = True) -> BriefingPaylo
             action = (f"Add your {best.shop_requested_qty:g}{best.unit} and it drops to {p(with_you)}/{best.unit}. "
                       f"Reply 'JOIN {best.pool_id}' to save *${best.estimated_shop_savings:,.2f}* "
                       f"(or name your own amount).")
+        late = " It won't arrive in time for tomorrow." if best.delivery_date > db.today() + timedelta(days=1) else ""
         pool_line = (f"\n\n🤝 *Bulk deal:* {best.participating_shop_count} nearby shops pooling "
                      f"{best.total_pooled_qty:g}{best.unit} of {best.sku_name} at "
                      f"{p(best.current_pooled_unit_price)}/{best.unit} (solo {p(best.solo_unit_price)}). {action}\n"
                      f"📦 Pool delivery {best.delivery_date:%a %d %b}; join by {best.cutoff_time:%a %d %b %H:%M} "
-                     f"Istanbul time. It won't arrive in time for tomorrow.")
+                     f"Istanbul time.{late}")
     msg = f"🌙 Evening wrap-up for {shop.name}\nRestock needed for tomorrow (usual supplier):\n{order_lines}{pool_line}"
     return BriefingPayload(shop_id=shop.shop_id, brief_type="night", whatsapp_number=shop.whatsapp_number,
                            message_text=msg, forecast=fc, bulk_offers=offers)

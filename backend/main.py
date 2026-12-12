@@ -143,6 +143,9 @@ def _brief(build, shop_id: str, send_whatsapp: bool, response: Response) -> Brie
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     # A payload is not a delivery: this header says whether the bot accepted it (not whether Twilio delivered).
+    # Callers may forward this payload to the bot themselves: never hand them a fictional sample number.
+    if scheduler.BRIEF_TEST_RECIPIENT:
+        payload.whatsapp_number = scheduler.BRIEF_TEST_RECIPIENT
     status = "not-requested"
     if send_whatsapp:
         status = "accepted-by-bot" if scheduler.dispatch(payload) else "not-sent"
@@ -165,7 +168,9 @@ def reset_demo_data(request: Request, confirm: bool = False):
     """DESTRUCTIVE: wipe the DB back to the synthetic demo seed. Requires ?confirm=true.
     Normal restarts never reseed; they keep existing data. Local callers only."""
     host = request.client.host if request.client else ""
-    if host not in ("127.0.0.1", "::1") or "x-forwarded-for" in request.headers:  # tunnel/proxy traffic
+    # Proxies arrive from 127.0.0.1 too: also require a local Host header and no forwarding headers.
+    forwarded = any(h == "forwarded" or h.startswith(("x-forwarded-", "cf-")) or h == "via" for h in request.headers)
+    if host not in ("127.0.0.1", "::1") or forwarded or request.url.hostname not in ("localhost", "127.0.0.1", "::1"):
         raise HTTPException(status_code=403, detail="Demo reset is only allowed from this machine")
     if not confirm:
         raise HTTPException(status_code=400, detail="This wipes all data. Call /demo/reset?confirm=true")
